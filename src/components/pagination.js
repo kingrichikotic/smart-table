@@ -1,18 +1,52 @@
 import {getPages} from "../lib/utils.js";
 
 export const initPagination = ({pages, fromRow, toRow, totalRows}, createPage) => {
-    // @todo: #2.3 — подготовить шаблон кнопки для страницы и очистить контейнер
+    const pageTemplate = pages.firstElementChild.cloneNode(true);
+    const pageElements = new Map();
+    pages.replaceChildren();
 
     return (data, state, action) => {
-        // @todo: #2.1 — посчитать количество страниц, объявить переменные и константы
+        const rowsPerPage = state.rowsPerPage;
+        const pageCount = Math.ceil(data.length / rowsPerPage);
+        const lastPage = Math.max(1, pageCount);
+        let page = Math.max(1, Math.min(state.page, lastPage));
 
-        // @todo: #2.6 — обработать действия
+        if (action) switch (action.name) {
+            case 'prev': page = Math.max(1, page - 1); break;
+            case 'next': page = Math.min(lastPage, page + 1); break;
+            case 'first': page = 1; break;
+            case 'last': page = lastPage; break;
+        }
 
-        // @todo: #2.4 — получить список видимых страниц и вывести их
+        const visiblePages = getPages(page, pageCount, 5);
+        const restoreFocus = pages.contains(document.activeElement);
+        // Сохраняем видимые кнопки: change при уходе из фильтра не должен
+        // удалять элемент, по которому пользователь уже начал клик мышью.
+        for (const [pageNumber, element] of pageElements) {
+            if (!visiblePages.includes(pageNumber)) {
+                element.remove();
+                pageElements.delete(pageNumber);
+            }
+        }
+        visiblePages.forEach((pageNumber, index) => {
+            const element = createPage(
+                pageElements.get(pageNumber) ?? pageTemplate.cloneNode(true),
+                pageNumber,
+                pageNumber === page
+            );
+            pageElements.set(pageNumber, element);
+            if (pages.children[index] !== element) {
+                pages.insertBefore(element, pages.children[index] ?? null);
+            }
+        });
+        // Перерисовка не должна прерывать переходы между страницами стрелками.
+        if (restoreFocus) pages.querySelector('input:checked')?.focus({preventScroll: true});
 
-        // @todo: #2.5 — обновить статус пагинации
+        const skip = (page - 1) * rowsPerPage;
+        fromRow.textContent = data.length ? skip + 1 : 0;
+        toRow.textContent = Math.min(skip + rowsPerPage, data.length);
+        totalRows.textContent = data.length;
 
-        // @todo: #2.2 — посчитать сколько строк нужно пропустить и получить срез данных
-        return data.slice(0, 10);
+        return data.slice(skip, skip + rowsPerPage);
     }
 }
