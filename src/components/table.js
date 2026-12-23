@@ -4,7 +4,7 @@ import {cloneTemplate} from "../lib/utils.js";
  * Инициализирует таблицу и вызывает коллбэк при любых изменениях и нажатиях на кнопки
  *
  * @param {Object} settings
- * @param {(action: HTMLButtonElement | undefined) => void} onAction
+ * @param {(action: HTMLElement | undefined) => void} onAction
  * @returns {{container: Node, elements: *, render: render}}
  */
 export function initTable(settings, onAction) {
@@ -20,7 +20,7 @@ export function initTable(settings, onAction) {
         root.container.append(root[name].container);
     });
 
-    root.container.addEventListener('change', () => onAction());
+    root.container.addEventListener('change', event => onAction(event.target));
     root.container.addEventListener('reset', () => {
         // Событие reset возникает до того, как браузер сбросит значения полей.
         setTimeout(() => onAction());
